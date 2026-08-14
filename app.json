@@ -1,0 +1,24 @@
+{
+  "expo": {
+    "name": "Society Connect",
+    "slug": "society-connect",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "scheme": "societyconnect",
+    "android": {
+      "package": "com.societyconnect.app"
+    },
+    "ios": {
+      "bundleIdentifier": "com.societyconnect.app"
+    },
+    "web": {
+      "bundler": "metro"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "c369f34a-721b-48dc-a4e6-707975750e50"
+      }
+    }
+  }
+}

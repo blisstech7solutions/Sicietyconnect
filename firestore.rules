@@ -1,0 +1,156 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function self(uid) { return signedIn() && request.auth.uid == uid; }
+    function memberDoc(societyId) {
+      return get(/databases/$(database)/documents/societies/$(societyId)/members/$(request.auth.uid));
+    }
+    function isMember(societyId) {
+      return signedIn()
+        && exists(/databases/$(database)/documents/societies/$(societyId)/members/$(request.auth.uid))
+        && memberDoc(societyId).data.status == 'active';
+    }
+    function roleIs(societyId, role) { return isMember(societyId) && memberDoc(societyId).data.role == role; }
+    function isAdmin(societyId) { return roleIs(societyId, 'admin'); }
+    function canManageCommittee(societyId) { return isAdmin(societyId) || roleIs(societyId, 'chairman') || roleIs(societyId, 'secretary'); }
+    function canManageBuilding(societyId) { return isAdmin(societyId) || roleIs(societyId, 'chairman') || roleIs(societyId, 'secretary'); }
+    function canManageMaintenance(societyId) { return isAdmin(societyId) || roleIs(societyId, 'chairman') || roleIs(societyId, 'treasurer') || roleIs(societyId, 'accountant'); }
+    function canManagePayments(societyId) { return isAdmin(societyId) || roleIs(societyId, 'chairman') || roleIs(societyId, 'treasurer') || roleIs(societyId, 'accountant'); }
+    function canManageExpenses(societyId) { return isAdmin(societyId) || roleIs(societyId, 'chairman') || roleIs(societyId, 'treasurer') || roleIs(societyId, 'accountant') || roleIs(societyId, 'wing_rep'); }
+    function canApproveExpenses(societyId) { return isAdmin(societyId) || roleIs(societyId, 'chairman') || roleIs(societyId, 'treasurer'); }
+    function canViewAudit(societyId) { return isAdmin(societyId) || roleIs(societyId, 'chairman') || roleIs(societyId, 'treasurer'); }
+    function isResident(societyId) { return roleIs(societyId, 'resident'); }
+    function sameSociety(data, societyId) { return data.societyId == societyId; }
+    function permittedWing(societyId, wingId) {
+      return isMember(societyId) && (
+        memberDoc(societyId).data.role != 'wing_rep' || memberDoc(societyId).data.wingId == wingId
+      );
+    }
+
+    function societyOwner(societyId) {
+      return signedIn()
+        && exists(/databases/$(database)/documents/societies/$(societyId))
+        && get(/databases/$(database)/documents/societies/$(societyId)).data.ownerUid == request.auth.uid;
+    }
+
+    match /users/{uid} {
+      allow create: if self(uid);
+      allow read: if self(uid);
+      allow update: if self(uid);
+      allow delete: if false;
+    }
+
+    match /societyDirectory/{societyId} {
+      allow read: if signedIn();
+      allow create: if societyOwner(societyId) && request.resource.data.societyId == societyId && request.resource.data.name is string;
+      allow update: if isAdmin(societyId);
+      allow delete: if false;
+    }
+
+    match /societyInvites/{inviteId} {
+      allow create: if signedIn() && canManageCommittee(request.resource.data.societyId);
+      allow read: if signedIn() && (
+        resource.data.email == request.auth.token.email || canManageCommittee(resource.data.societyId)
+      );
+      allow update: if signedIn() && canManageCommittee(resource.data.societyId);
+      allow delete: if false;
+    }
+
+    match /societies/{societyId} {
+      allow create: if signedIn() && request.resource.data.societyId == societyId && request.resource.data.ownerUid == request.auth.uid;
+      allow read: if isMember(societyId);
+      allow update: if isAdmin(societyId) || roleIs(societyId, 'chairman') || roleIs(societyId, 'secretary');
+      allow delete: if societyOwner(societyId);
+
+      match /members/{memberUid} {
+        allow read: if isMember(societyId) || self(memberUid);
+        allow create: if (societyOwner(societyId) && self(memberUid) && request.resource.data.role == 'admin' && request.resource.data.status == 'active') || isAdmin(societyId) || canManageCommittee(societyId) || (
+          self(memberUid) && request.resource.data.societyId == societyId && request.resource.data.uid == request.auth.uid && request.resource.data.status == 'active'
+        );
+        allow update: if isAdmin(societyId) || canManageCommittee(societyId) || false;
+        allow delete: if isAdmin(societyId);
+      }
+
+      match /wings/{wingId} {
+        allow read: if isMember(societyId);
+        allow create, update, delete: if canManageBuilding(societyId);
+      }
+
+      match /flats/{flatId} {
+        allow read: if isMember(societyId);
+        allow create, update: if canManageBuilding(societyId) || (
+          isMember(societyId) && memberDoc(societyId).data.role == 'wing_rep' && request.resource.data.wingId == memberDoc(societyId).data.wingId
+        );
+        allow delete: if isAdmin(societyId);
+      }
+
+      match /maintenanceRules/{ruleId} {
+        allow read: if isMember(societyId);
+        allow create, update: if canManageMaintenance(societyId) || societyOwner(societyId);
+        allow delete: if false;
+      }
+
+      match /maintenanceBills/{billId} {
+        allow read: if isMember(societyId);
+        allow create: if isMember(societyId);
+        allow update: if isMember(societyId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['paidAmount', 'outstanding', 'status', 'updatedAt']);
+        allow delete: if false;
+      }
+
+      match /maintenancePayments/{paymentId} {
+        allow read: if isMember(societyId);
+        allow create, update: if isMember(societyId);
+        allow delete: if false;
+      }
+
+      match /expenses/{expenseId} {
+        allow read: if isMember(societyId);
+        allow create: if canManageExpenses(societyId)
+          && sameSociety(request.resource.data, societyId)
+          && (memberDoc(societyId).data.role != 'wing_rep' || (request.resource.data.scope == 'WING' && request.resource.data.wingId == memberDoc(societyId).data.wingId));
+        allow update: if sameSociety(request.resource.data, societyId) && (
+          (
+            request.resource.data.approvalStatus == 'PENDING'
+            && canManageExpenses(societyId)
+            && (memberDoc(societyId).data.role != 'wing_rep' || (request.resource.data.scope == 'WING' && request.resource.data.wingId == memberDoc(societyId).data.wingId))
+          )
+          ||
+          (
+            request.resource.data.approvalStatus in ['APPROVED', 'REJECTED']
+            && canApproveExpenses(societyId)
+            && request.auth.uid != resource.data.addedBy
+          )
+          ||
+          (
+            resource.data.approvalStatus == 'APPROVED'
+            && canManageExpenses(societyId)
+            && request.resource.data.approvalStatus == 'APPROVED'
+            && (memberDoc(societyId).data.role != 'wing_rep' || (request.resource.data.scope == 'WING' && request.resource.data.wingId == memberDoc(societyId).data.wingId))
+          )
+        );
+        allow delete: if false;
+      }
+
+      match /financialTransactions/{transactionId} {
+        allow read: if isMember(societyId);
+        allow create, update: if canManagePayments(societyId) || canApproveExpenses(societyId) || (isMember(societyId) && request.resource.data.type == 'INCOME' && request.resource.data.source == 'MAINTENANCE_PAYMENT');
+        allow delete: if false;
+      }
+
+      match /monthlyFinancials/{monthId} {
+        allow read: if isMember(societyId);
+        allow create, update: if canManagePayments(societyId);
+        allow delete: if false;
+      }
+
+      match /auditLogs/{logId} {
+        allow read: if canViewAudit(societyId);
+        allow create: if isMember(societyId);
+        allow update, delete: if false;
+      }
+    }
+  }
+}
