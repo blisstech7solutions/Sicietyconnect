@@ -1,0 +1,17 @@
+FINAL CHANGES
+
+1. People / Committee
+- People lists all joined society members.
+- Only Admin can click a member and assign/change role.
+- Role popup includes Resident, Admin, Chairman, Secretary, Treasurer, Accountant, Committee Member, Wing Representative and Security/Staff.
+- Existing membership UID is updated; no duplicate user/member is created.
+- wing_rep requires a wing; other roles have no wing restriction.
+- Removed dependency on updating another user's /users profile from the admin client.
+
+2. Refuge Area
+- Society creation accepts comma-separated refuge flat numbers.
+- Refuge flats are stored with status REFUGE.
+- Example 12 x 8 = 96, refuge 707 => 95 residential flats.
+- Join Society, Maintenance and financial calculations exclude REFUGE.
+
+No other screen or Firebase collection schema was intentionally changed.

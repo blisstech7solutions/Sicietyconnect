@@ -1,8 +1,8 @@
+
 import React, { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
-  Image,
   Modal,
   Pressable,
   SafeAreaView,
@@ -14,6 +14,7 @@ import {
   Text,
   TextInput,
   View,
+  Image,
 } from "react-native";
 import { onAuthStateChanged } from "firebase/auth";
 import { auth } from "./src/firebase";
@@ -50,6 +51,7 @@ import {
   signup,
   updateExpense,
   upsertCommitteeMember,
+  updateMemberRole,
   voidExpense,
   monthOf,
 } from "./src/services";
@@ -142,7 +144,7 @@ export default function App() {
   }), []);
 
   if (loading) return <Splash />;
-  if (!user) return <Auth />;
+  if (!user) return <LandingPage />;
   if (!profile) return <Splash />;
   if (!society || !membership) {
     return <SocietyPicker profile={profile} onSelected={(s, m) => { setSociety(s); setMembership(m); }} />;
@@ -158,8 +160,281 @@ function Splash() {
   </View>;
 }
 
-function Auth() {
-  const [mode, setMode] = useState<"login" | "signup">("login");
+
+function LandingPage() {
+  const [showAuth, setShowAuth] = useState(false);
+  const [authMode, setAuthMode] = useState<"login" | "signup">("login");
+  const { width } = useWindowDimensions();
+  const isMobile = width < 760;
+
+  if (showAuth) {
+    return (
+      <Auth
+        initialMode={authMode}
+        onBack={() => setShowAuth(false)}
+      />
+    );
+  }
+
+  return (
+    <SafeAreaView style={styles.landingCompact}>
+      <StatusBar barStyle="light-content" />
+      <ScrollView
+        contentContainerStyle={styles.landingCompactScroll}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Header */}
+        {/* <View style={[styles.homeHeader, isMobile && styles.homeHeaderMobile]}>
+          <View style={styles.homeLogoWrap}>
+            <Image
+              source={require("./assets/BLISS TECH7.png")}
+              style={styles.homeLogo}
+              resizeMode="contain"
+            />
+            <Text style={styles.homeBrandFallback}>Society Connect</Text>
+          </View>
+
+          <Pressable
+            style={styles.homeLoginButton}
+            onPress={() => {
+              setAuthMode("login");
+              setShowAuth(true);
+            }}
+          >
+            <Text style={styles.homeLoginText}>Login / Sign Up</Text>
+          </Pressable>
+        </View> */}
+{/* Header */}
+<View style={[styles.homeHeader, isMobile && styles.homeHeaderMobile]}>
+
+  {/* Society Connect Logo */}
+  <View style={styles.homeLogoWrap}>
+    <Image
+      source={require("./assets/Societyconnect.png")}
+      style={styles.homeLogo}
+      resizeMode="contain"
+    />
+  </View>
+
+{/* Brand Text */}
+<View style={styles.homeBrandText}>
+   {!isMobile && (
+  <Text style={styles.homeBrandTitle}>
+    SOCIETY CONNECT
+  </Text>
+  )}
+  {!isMobile && (
+    <Text style={styles.homeBrandSubtitle}>
+      BLISS TECH7 SOLUTIONS
+    </Text>
+  )}
+</View>
+
+  {/* Bliss Tech Logo */}
+  <View style={styles.homeBlissLogoWrap}>
+    <Image
+      source={require("./assets/BLISS TECH7.png")}
+      style={styles.homeBlissLogo}
+      resizeMode="contain"
+    />
+  </View>
+
+  {/* Login / Sign Up */}
+  <Pressable
+    style={styles.homeLoginButton}
+    onPress={() => {
+      setAuthMode("login");
+      setShowAuth(true);
+    }}
+  >
+    <Text style={styles.homeLoginText}>
+      Login / Sign Up
+    </Text>
+  </Pressable>
+
+</View>
+        {/* Compact hero */}
+        <View style={[styles.homeHero, isMobile && styles.homeHeroMobile]}>
+          <View style={[styles.homeHeroCopy, isMobile && { alignItems: "center" }]}>
+            <Text style={styles.homeEyebrow}>SOCIETY MANAGEMENT MADE SIMPLE</Text>
+            <Text style={[styles.homeTitle, isMobile && styles.homeTitleMobile]}>
+              Smart Society.
+              {"\n"}
+              <Text style={styles.homeTitleAccent}>Stronger Communities.</Text>
+            </Text>
+            <Text style={[styles.homeDescription, isMobile && { textAlign: "center" }]}>
+              Manage residents, flats, maintenance, expenses and reports in one simple platform.
+            </Text>
+
+            <Pressable
+              style={styles.homePrimaryButton}
+              onPress={() => {
+                setAuthMode("signup");
+                setShowAuth(true);
+              }}
+            >
+              <Text style={styles.homePrimaryText}>Get Started</Text>
+              <ChevronRight size={17} color="#fff" />
+            </Pressable>
+          </View>
+
+          {!isMobile && (
+            <View style={styles.homePreview}>
+              <Text style={styles.homePreviewTitle}>Society Overview</Text>
+              <Text style={styles.homePreviewSub}>Everything important in one place</Text>
+              <View style={styles.homePreviewLine} />
+              <View style={styles.homePreviewRow}>
+                <View style={styles.homePreviewItem}>
+                  <Building2 size={18} color="#F97316" />
+                  <Text style={styles.homePreviewValue}>Flats</Text>
+                </View>
+                <View style={styles.homePreviewItem}>
+                  <Users size={18} color="#F97316" />
+                  <Text style={styles.homePreviewValue}>Residents</Text>
+                </View>
+              </View>
+              <View style={styles.homePreviewRow}>
+                <View style={styles.homePreviewItem}>
+                  <Receipt size={18} color="#F97316" />
+                  <Text style={styles.homePreviewValue}>Maintenance</Text>
+                </View>
+                <View style={styles.homePreviewItem}>
+                  <BarChart3 size={18} color="#F97316" />
+                  <Text style={styles.homePreviewValue}>Reports</Text>
+                </View>
+              </View>
+            </View>
+          )}
+        </View>
+
+        {/* Features */}
+        <View style={styles.homeFeaturesSection}>
+          <Text style={styles.homeSectionTitle}>Everything your society needs</Text>
+          <View style={[styles.homeFeatureRow, isMobile && styles.homeFeatureRowMobile]}>
+            <HomeFeature icon={<Building2 />} title="Society" />
+            <HomeFeature icon={<Users />} title="Residents" />
+            <HomeFeature icon={<Wallet />} title="Maintenance" />
+            <HomeFeature icon={<BarChart3 />} title="Reports" />
+          </View>
+        </View>
+
+        {/* Short description */}
+        <View style={styles.homeAbout}>
+          <Text style={styles.homeAboutTitle}>Simple. Secure. Connected.</Text>
+          <Text style={styles.homeAboutText}>
+            Society Connect brings your society's daily operations, people and finances together in one clean workspace.
+          </Text>
+        </View>
+
+        {/* Logos - replace these files with your actual logos */}
+        <View style={styles.homePartners}>
+          <Text style={styles.homePartnersLabel}>IN ASSOCIATION WITH</Text>
+          <View style={[styles.homePartnerRow, isMobile && styles.homePartnerRowMobile]}>
+          
+            <Image
+              source={require("./assets/Societyconnect.png")}
+              style={styles.homePartnerLogo}
+              resizeMode="contain"
+            />
+            <Image
+              source={require("./assets/BLISS TECH7.png")}
+              style={styles.homePartnerLogo}
+              resizeMode="contain"
+            />
+          </View>
+        </View>
+
+        <View style={styles.homeFooter}>
+          <Text style={styles.homeFooterBrand}>Society Connect</Text>
+          <Text style={styles.homeFooterText}>Smart management for better communities.</Text>
+          <Text style={styles.homeCopyright}>© 2026 Society Connect</Text>
+        </View>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+function HomeFeature({ icon, title }: { icon: React.ReactElement; title: string }) {
+  return (
+    <View style={styles.homeFeatureCard}>
+      <View style={styles.homeFeatureIcon}>
+        {React.cloneElement(icon as React.ReactElement<any>, {
+          size: 20,
+          color: "#F97316",
+        })}
+      </View>
+      <Text style={styles.homeFeatureText}>{title}</Text>
+    </View>
+  );
+}
+
+function LandingStat({ value, label }: { value: string; label: string }) {
+  return (
+    <View style={styles.landingStat}>
+      <Text style={styles.landingStatValue}>{value}</Text>
+      <Text style={styles.landingStatLabel}>{label}</Text>
+    </View>
+  );
+}
+
+function PartnerLogo({
+  name,
+  accent,
+  type,
+}: {
+  name: string;
+  accent: string;
+  type: "bliss" | "society" | "tech7";
+}) {
+  return (
+    <View style={styles.partnerLogo}>
+      <View style={[
+        styles.partnerLogoMark,
+        type === "society" && styles.partnerLogoMarkSociety,
+        type === "tech7" && styles.partnerLogoMarkTech7,
+      ]}>
+        {type === "bliss" ? (
+          <Text style={styles.blissMark}>B</Text>
+        ) : type === "tech7" ? (
+          <Text style={styles.tech7Mark}>7</Text>
+        ) : (
+          <Building2 size={24} color="#fff" />
+        )}
+      </View>
+      <View>
+        <Text style={styles.partnerName}>{name}</Text>
+        <Text style={styles.partnerAccent}>{accent}</Text>
+      </View>
+    </View>
+  );
+}
+
+function LandingFeature({
+  icon,
+  title,
+  text,
+}: {
+  icon: React.ReactElement;
+  title: string;
+  text: string;
+}) {
+  return (
+    <View style={styles.landingFeature}>
+      <View style={styles.landingFeatureIcon}>
+        {React.cloneElement(icon as React.ReactElement<any>, {
+          size: 21,
+          color: "#fff",
+        })}
+      </View>
+      <Text style={styles.landingFeatureTitle}>{title}</Text>
+      <Text style={styles.landingFeatureText}>{text}</Text>
+    </View>
+  );
+}
+
+function Auth({ initialMode = "login", onBack }: { initialMode?: "login" | "signup"; onBack?: () => void }) {
+
+  const [mode, setMode] = useState<"login" | "signup">(initialMode);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
@@ -180,6 +455,12 @@ function Auth() {
 
   return <SafeAreaView style={styles.auth}>
     <ScrollView contentContainerStyle={styles.authInner} keyboardShouldPersistTaps="handled">
+      {onBack && (
+        <Pressable style={styles.authBack} onPress={onBack}>
+          <ChevronRight size={16} color={theme.primary} style={{ transform: [{ rotate: "180deg" }] }} />
+          <Text style={styles.authBackText}>Back to home</Text>
+        </Pressable>
+      )}
       <View style={styles.logo}><Building2 size={32} color="#fff" /></View>
       <Text style={styles.h1}>Society Connect</Text>
       <Text style={styles.sub}>One secure place for residents, committees and society finances.</Text>
@@ -237,32 +518,78 @@ function SocietyPicker({ profile, onSelected }: { profile: UserProfile; onSelect
 
 function CreateSocietyModal({ visible, profile, onClose, onCreated }: { visible: boolean; profile: UserProfile; onClose: () => void; onCreated: (s: Society, m: Member) => void }) {
   const [type, setType] = useState<SocietyType>("STANDALONE");
-  const [form, setForm] = useState({ name: "", email: "", mobile: "", address: "", city: "", state: "", pincode: "", registrationNumber: "", wingName: "A", floors: "5", flatsPerFloor: "4" });
+  const [form, setForm] = useState({ name: "", email: "", mobile: "", address: "", city: "", state: "", pincode: "", registrationNumber: "", wingName: "A", floors: "5", flatsPerFloor: "4", refugeFlatNumbers: "" });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const update = (key: keyof typeof form, value: string) => setForm(x => ({ ...x, [key]: value }));
+
   const create = async () => {
     setError("");
-    if (!form.name || !form.email || !form.address || !form.city || !form.state || !form.pincode) return Alert.alert("Required", "Please complete the society details.");
-    const floors = Number(form.floors), flatsPerFloor = Number(form.flatsPerFloor);
-    if (floors < 1 || flatsPerFloor < 1) return Alert.alert("Invalid building", "Floors and flats per floor must be at least 1.");
+    if (!form.name || !form.email || !form.address || !form.city || !form.state || !form.pincode) {
+      return Alert.alert("Required", "Please complete the society details.");
+    }
+
+    const floors = Number(form.floors);
+    const flatsPerFloor = Number(form.flatsPerFloor);
+    if (!Number.isInteger(floors) || !Number.isInteger(flatsPerFloor) || floors < 1 || flatsPerFloor < 1) {
+      return Alert.alert("Invalid building", "Floors and flats per floor must be at least 1.");
+    }
+
+    const refugeFlatNumbers = Array.from(new Set(
+      form.refugeFlatNumbers.split(",").map(x => x.trim()).filter(Boolean),
+    ));
+    const totalFlats = floors * flatsPerFloor;
+
+    const invalidRefuge = refugeFlatNumbers.filter(flatNumber => {
+      if (!/^\d+$/.test(flatNumber)) return true;
+      const numeric = Number(flatNumber);
+      const flatFloor = Math.floor(numeric / 100);
+      const position = numeric % 100;
+      return flatFloor < 1 || flatFloor > floors || position < 1 || position > flatsPerFloor;
+    });
+
+    if (invalidRefuge.length) {
+      return Alert.alert("Invalid refuge flat", `Invalid refuge flat number(s): ${invalidRefuge.join(", ")}`);
+    }
+    if (refugeFlatNumbers.length >= totalFlats) {
+      return Alert.alert("Invalid refuge setup", "At least one residential flat must remain.");
+    }
+
     try {
       setBusy(true);
       const id = await createSociety({
-        name: form.name, societyEmail: form.email, societyMobile: form.mobile, address: form.address, city: form.city, state: form.state, pincode: form.pincode,
-        registrationNumber: form.registrationNumber, societyType: type,
+        name: form.name,
+        societyEmail: form.email,
+        societyMobile: form.mobile,
+        address: form.address,
+        city: form.city,
+        state: form.state,
+        pincode: form.pincode,
+        registrationNumber: form.registrationNumber,
+        societyType: type,
       }, profile);
-      await createWingWithFlats(id, { name: form.wingName || "A", floors, flatsPerFloor, isDefault: type === "STANDALONE" }, profile);
-      const [s, members] = await Promise.all([getSociety(id), getMembers(id)]);
+
+      await createWingWithFlats(id, {
+        name: form.wingName || "A",
+        floors,
+        flatsPerFloor,
+        isDefault: type === "STANDALONE",
+        refugeFlatNumbers,
+      } as any, profile);
+
+      const [society, members] = await Promise.all([getSociety(id), getMembers(id)]);
       onClose();
-      if (s && members[0]) onCreated(s, members[0]);
+      if (society && members[0]) onCreated(society, members[0]);
     } catch (e) {
       const message = readable(e);
       console.error("Create society failed:", e);
       setError(message);
       Alert.alert("Could not create society", message);
-    } finally { setBusy(false); }
+    } finally {
+      setBusy(false);
+    }
   };
+
   return <Modal visible={visible} animationType="slide">
     <SafeAreaView style={styles.modal}><ModalHeader title="Create your society" onClose={onClose} />
       <ScrollView keyboardShouldPersistTaps="handled">
@@ -278,8 +605,9 @@ function CreateSocietyModal({ visible, profile, onClose, onCreated }: { visible:
         <Field label="Registration number" value={form.registrationNumber} onChangeText={v => update("registrationNumber", v)} placeholder="Optional" />
         <Text style={styles.section}>Building setup</Text>
         <Field label={type === "STANDALONE" ? "Building / default wing name" : "First wing name"} value={form.wingName} onChangeText={v => update("wingName", v)} placeholder="A" />
-        <View style={styles.row}><View style={{ flex: 1 }}><Field label="Floors" value={form.floors} onChangeText={v => update("floors", v)} keyboardType="number-pad" placeholder="5" /></View><View style={{ flex: 1 }}><Field label="Flats per floor" value={form.flatsPerFloor} onChangeText={v => update("flatsPerFloor", v)} keyboardType="number-pad" placeholder="4" /></View></View>
-        <Text style={styles.helper}>A standalone building uses one internal default wing so the database stays consistent, while the UI remains single-building focused.</Text>
+        <View style={styles.row}><View style={{ flex: 1 }}><Field label="Floors" value={form.floors} onChangeText={v => update("floors", v)} keyboardType="number-pad" placeholder="12" /></View><View style={{ flex: 1 }}><Field label="Flats per floor" value={form.flatsPerFloor} onChangeText={v => update("flatsPerFloor", v)} keyboardType="number-pad" placeholder="8" /></View></View>
+        <Field label="Refuge Area Flat Number(s)" value={form.refugeFlatNumbers} onChangeText={v => update("refugeFlatNumbers", v)} placeholder="Example: 707 or 707, 807" keyboardType="numbers-and-punctuation" />
+        <Text style={styles.helper}>Example: 12 floors × 8 flats = 96. Refuge 707 = 95 residential flats. Refuge flats are excluded from Join Society, maintenance and collection calculations.</Text>
         {error ? <View style={styles.errorBox}><Text style={styles.errorText}>{error}</Text></View> : null}
         <Button title={busy ? "Creating…" : "Create society"} onPress={create} disabled={busy} />
       </ScrollView>
@@ -345,9 +673,27 @@ function MainApp({ profile, society, membership, onSwitchSociety }: { profile: U
     return <Dashboard society={society} profile={profile} membership={membership} go={setScreen} refresh={refresh} />;
   };
   return <SafeAreaView style={styles.app}><StatusBar barStyle="dark-content" />
+    <View style={styles.societyBar}>
+      <View style={styles.societyBarIcon}><Building2 size={19} color={theme.primary} /></View>
+      <View style={{ flex: 1 }}>
+        <Text style={styles.societyBarName} numberOfLines={1}>{society.name}</Text>
+        <Text style={styles.societyBarMeta} numberOfLines={1}>
+          {society.societyType === "MAHA_SOCIETY" ? "MahaSociety" : "Residential Society"} • {society.city}
+        </Text>
+      </View>
+      <Pressable
+        style={styles.societyBarAction}
+        onPress={() => Alert.alert(society.name, `Society Code: ${society.societyCode}\n${society.city}, ${society.state}`, [
+          { text: "Switch society", onPress: onSwitchSociety },
+          { text: "Close" },
+        ])}
+      >
+        <Text style={styles.societyBarActionText}>Society</Text>
+        <ChevronDown size={15} color={theme.muted} />
+      </Pressable>
+    </View>
     <View style={styles.appBody}>{render()}</View>
     <View style={styles.nav}>{nav.map(([id, label, Icon]) => <Pressable key={id} style={styles.navItem} onPress={() => setScreen(id)}><Icon size={19} color={screen === id ? theme.primary : theme.muted} /><Text style={[styles.navText, screen === id && { color: theme.primary, fontWeight: "800" }]}>{label}</Text></Pressable>)}</View>
-    <Pressable style={styles.floatingSociety} onPress={() => Alert.alert(society.name, `Code: ${society.societyCode}\n${society.city}, ${society.state}`, [{ text: "Switch society", onPress: onSwitchSociety }, { text: "Close" }])}><Building2 size={18} color="#fff" /></Pressable>
   </SafeAreaView>;
 }
 
@@ -365,13 +711,12 @@ function Dashboard({ society, profile, membership, go, refresh }: { society: Soc
   const approvedExpenses = expenses.filter(x => x.approvalStatus === "APPROVED");
   const totalExp = approvedExpenses.reduce((a, x) => a + x.amount, 0);
   return <ScrollView contentContainerStyle={styles.container}>
-    <View style={styles.hero}>
-      {society.coverURL ? <Image source={{ uri: society.coverURL }} style={styles.cover} /> : <View style={styles.coverPlaceholder}><Building2 size={54} color="#fff" /></View>}
-      <View style={styles.profileRow}>
-      <View style={styles.socLogo}><Building2 color={theme.primary} size={28} /></View>
+    <View style={styles.dashboardIntro}>
+      <View style={styles.dashboardSocietyIcon}><Building2 size={24} color={theme.primary} /></View>
       <View style={{ flex: 1 }}>
+        <Text style={styles.kicker}>SOCIETY OVERVIEW</Text>
         <Text style={styles.h2}>{society.name}</Text>
-        <Text style={styles.muted}>{society.societyType === "MAHA_SOCIETY" ? "MahaSociety" : "Standalone Building"} • {society.city}</Text>
+        <Text style={styles.muted}>{society.societyType === "MAHA_SOCIETY" ? "MahaSociety • Multiple wings" : "Residential Society"} • {society.city}</Text>
       </View>
       <Pressable
         style={styles.logoutIconButton}
@@ -379,23 +724,18 @@ function Dashboard({ society, profile, membership, go, refresh }: { society: Soc
         accessibilityLabel="Logout"
         hitSlop={10}
         onPress={async () => {
-          try {
-            await logout();
-          } catch (e) {
-            Alert.alert("Logout failed", readable(e));
-          }
+          try { await logout(); } catch (e) { Alert.alert("Logout failed", readable(e)); }
         }}
       >
         <LogOut size={17} color={theme.ink} />
       </Pressable>
     </View>
-    </View>
-    <Text style={styles.greeting}>Good day, {profile.name.split(" ")[0]} 👋</Text>
+    <Text style={styles.greeting}>Welcome, {profile.name.split(" ")[0]}</Text>
     <Text style={styles.muted}>{membership.designation || membership.role} • {membership.memberType || "Member"}</Text>
     <View style={styles.stats}>
       {[
-        ["Flats", flats.filter(f => f.status !== "REFUGE").length, Building2],
-        ["Closing", money(summary.closingBalance), Wallet],
+        ["Residential flats", flats.filter(f => f.status !== "REFUGE").length, Building2],
+        ["Society balance", money(summary.closingBalance), Wallet],
       ].map(([label, value, Icon]: any) => (
         <View style={styles.stat} key={label}>
           <View style={styles.iconSoft}><Icon size={18} color={theme.primary} /></View>
@@ -902,23 +1242,19 @@ function MaintenanceRuleModal({ visible, rule, society, profile, onClose, onSave
 
 function CommitteeScreen({ society, profile, membership, refresh }: { society: Society; profile: UserProfile; membership: Member; refresh: number }) {
   const [members, setMembers] = useState<Member[]>([]);
-  const [show, setShow] = useState(false);
+  const [selectedMember, setSelectedMember] = useState<Member | null>(null);
   const [busy, setBusy] = useState(false);
-  const [form, setForm] = useState({
-    name: "",
-    email: "",
-    phone: "",
-    role: "committee" as Member["role"],
-    designation: "Committee Member",
-    wingId: "",
-  });
-  const perms = permissionsFor(membership);
+  const [wings, setWings] = useState<Wing[]>([]);
+  const [role, setRole] = useState<Member["role"]>("resident");
+  const [wingId, setWingId] = useState("");
+  const [designation, setDesignation] = useState("");
+  const isAdmin = membership.role === "admin";
 
   const load = async () => {
     try {
       setMembers(await getMembers(society.id));
     } catch (e) {
-      Alert.alert("Committee loading failed", readable(e));
+      Alert.alert("People loading failed", readable(e));
     }
   };
 
@@ -926,151 +1262,50 @@ function CommitteeScreen({ society, profile, membership, refresh }: { society: S
     load();
   }, [society.id, refresh]);
 
-  const add = async () => {
-    const name = form.name.trim();
-    const email = form.email.trim().toLowerCase();
-    const phone = form.phone.trim();
+  useEffect(() => {
+    if (!isAdmin) return;
+    getWings(society.id).then(setWings).catch(() => setWings([]));
+  }, [society.id, isAdmin]);
 
-    if (!name) return Alert.alert("Required", "Name is required.");
-    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      return Alert.alert("Invalid email", "Please enter a valid email address.");
+  const openRoleEditor = (member: Member) => {
+    if (!isAdmin) return;
+    setSelectedMember(member);
+    setRole(member.role);
+    setDesignation(member.designation || "");
+    setWingId(member.wingId || "");
+  };
+
+  const saveRole = async () => {
+    if (!selectedMember) return;
+    if (!isAdmin) {
+      return Alert.alert("Admin only", "Only an Admin can assign or change member roles.");
     }
-    if (phone && phone.replace(/\D/g, "").length < 10) {
-      return Alert.alert("Invalid mobile", "Please enter a valid 10 digit mobile number.");
-    }
-    if (form.role === "wing_rep" && !form.wingId) {
+    if (role === "wing_rep" && !wingId) {
       return Alert.alert("Select wing", "Wing Representative must be assigned to a wing.");
     }
 
     try {
       setBusy(true);
-      await upsertCommitteeMember(
+      await updateMemberRole(
         society.id,
-        {
-          uid: "",
-          name,
-          email,
-          phone,
-          role: form.role,
-          status: "active",
-          designation: form.designation.trim() || "Committee Member",
-          wingId: form.wingId || null,
-        },
+        selectedMember.uid,
+        role,
+        designation.trim() || undefined,
+        role === "wing_rep" ? wingId : null,
         profile,
       );
-
-      setShow(false);
-      setForm({
-        name: "",
-        email: "",
-        phone: "",
-        role: "committee",
-        designation: "Committee Member",
-        wingId: "",
-      });
+      setSelectedMember(null);
       await load();
     } catch (e) {
-      Alert.alert("Could not save committee member", readable(e));
+      Alert.alert("Could not update role", readable(e));
     } finally {
       setBusy(false);
     }
   };
 
-  return (
-    <ScrollView contentContainerStyle={styles.container}>
-      <Header
-        title="Committee & roles"
-        subtitle="Role-based access to society operations"
-        action={
-          perms.manageCommittee ? (
-            <Pressable onPress={() => setShow(true)}>
-              <Plus color={theme.primary} />
-            </Pressable>
-          ) : null
-        }
-      />
-
-      {members.map(m => (
-        <View style={styles.person} key={m.uid}>
-          <Avatar name={m.name} />
-          <View style={{ flex: 1 }}>
-            <Text style={styles.cardTitle}>{m.name}</Text>
-            <Text style={styles.muted}>
-              {m.designation || m.role}
-              {m.wingId ? ` • Wing ${m.wingId}` : ""}
-            </Text>
-            <Text style={styles.small}>
-              {m.email}
-              {m.phone ? ` • ${m.phone}` : ""}
-            </Text>
-          </View>
-          <StatusBadge label={m.role.toUpperCase()} />
-        </View>
-      ))}
-
-      {!members.length && (
-        <EmptyState
-          title="No committee members"
-          text="Add a committee member to assign a society role."
-        />
-      )}
-
-      <View style={styles.notice}>
-        <ShieldCheck color={theme.primary} />
-        <View style={{ flex: 1 }}>
-          <Text style={styles.cardTitle}>Permission model</Text>
-          <Text style={styles.muted}>
-            All active society members can view society information. Management actions
-            remain controlled by the role assigned from People & Committee.
-          </Text>
-        </View>
-      </View>
-
-      <CommitteeModal
-        visible={show}
-        society={society}
-        form={form}
-        setForm={setForm}
-        busy={busy}
-        onClose={() => setShow(false)}
-        onSave={add}
-      />
-    </ScrollView>
-  );
-}
-
-function CommitteeModal({
-  visible,
-  society,
-  form,
-  setForm,
-  busy,
-  onClose,
-  onSave,
-}: {
-  visible: boolean;
-  society: Society;
-  form: {
-    name: string;
-    email: string;
-    phone: string;
-    role: Member["role"];
-    designation: string;
-    wingId: string;
-  };
-  setForm: React.Dispatch<React.SetStateAction<{
-    name: string;
-    email: string;
-    phone: string;
-    role: Member["role"];
-    designation: string;
-    wingId: string;
-  }>>;
-  busy: boolean;
-  onClose: () => void;
-  onSave: () => void;
-}) {
-  const roles: Array<{ label: string; value: Member["role"] }> = [
+  const roleOptions: Array<{ label: string; value: Member["role"] }> = [
+    { label: "Resident", value: "resident" },
+    { label: "Admin", value: "admin" },
     { label: "Chairman", value: "chairman" },
     { label: "Secretary", value: "secretary" },
     { label: "Treasurer", value: "treasurer" },
@@ -1080,90 +1315,111 @@ function CommitteeModal({
     { label: "Security / Staff", value: "security" },
   ];
 
-  const [wings, setWings] = useState<Wing[]>([]);
-
-  useEffect(() => {
-    if (!visible) return;
-    getWings(society.id)
-      .then(setWings)
-      .catch(() => setWings([]));
-  }, [visible, society.id]);
-
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
-      <SafeAreaView style={styles.modal}>
-        <ModalHeader title="Add committee member" onClose={onClose} />
-        <ScrollView keyboardShouldPersistTaps="handled">
-          <Text style={styles.helper}>
-            If the email already has a Society Connect account, the role is
-            attached to that existing user. Otherwise an invitation is created
-            for that email.
+    <ScrollView contentContainerStyle={styles.container}>
+      <Header
+        title="People"
+        subtitle={isAdmin ? "Select a joined member to assign a role" : "Joined members of this society"}
+      />
+
+      {members.map(member => (
+        <Pressable
+          key={member.uid}
+          style={styles.person}
+          onPress={() => openRoleEditor(member)}
+          disabled={!isAdmin}
+        >
+          <Avatar name={member.name} />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.cardTitle}>{member.name}</Text>
+            <Text style={styles.muted}>
+              {member.memberType || "Member"}
+              {member.flatId ? ` • Flat ${member.flatId}` : ""}
+              {member.wingId ? ` • Wing ${member.wingId}` : ""}
+            </Text>
+            <Text style={styles.small}>{member.email}{member.phone ? ` • ${member.phone}` : ""}</Text>
+          </View>
+          <StatusBadge label={(member.role || "resident").toUpperCase()} />
+        </Pressable>
+      ))}
+
+      {!members.length && (
+        <EmptyState
+          title="No joined members"
+          text="Members who join this society will appear here."
+        />
+      )}
+
+      <View style={styles.notice}>
+        <ShieldCheck color={theme.primary} />
+        <View style={{ flex: 1 }}>
+          <Text style={styles.cardTitle}>Role access</Text>
+          <Text style={styles.muted}>
+            Joining a society gives a member resident access. Only the Admin can select a joined member and assign a management role.
           </Text>
+        </View>
+      </View>
 
-          <Field
-            label="Name *"
-            value={form.name}
-            onChangeText={v => setForm(x => ({ ...x, name: v }))}
-            placeholder="Member name"
-          />
-          <Field
-            label="Email *"
-            value={form.email}
-            onChangeText={v => setForm(x => ({ ...x, email: v }))}
-            placeholder="member@email.com"
-            keyboardType="email-address"
-          />
-          <Field
-            label="Mobile"
-            value={form.phone}
-            onChangeText={v => setForm(x => ({ ...x, phone: v }))}
-            placeholder="10 digit mobile"
-            keyboardType="phone-pad"
-          />
-          <Field
-            label="Designation"
-            value={form.designation}
-            onChangeText={v => setForm(x => ({ ...x, designation: v }))}
-            placeholder="Secretary"
-          />
+      <Modal visible={!!selectedMember} animationType="slide" onRequestClose={() => !busy && setSelectedMember(null)}>
+        <SafeAreaView style={styles.modal}>
+          <ModalHeader title="Assign member role" onClose={() => !busy && setSelectedMember(null)} />
+          <ScrollView keyboardShouldPersistTaps="handled">
+            {selectedMember && (
+              <View style={styles.detailHero}>
+                <Avatar name={selectedMember.name} />
+                <Text style={styles.detailNumber}>{selectedMember.name}</Text>
+                <Text style={styles.muted}>{selectedMember.email}</Text>
+                {selectedMember.flatId ? <Text style={styles.muted}>Flat: {selectedMember.flatId}</Text> : null}
+              </View>
+            )}
 
-          <Text style={styles.label}>Role</Text>
-          <ChoiceRow
-            options={roles}
-            value={form.role}
-            onChange={v =>
-              setForm(x => ({
-                ...x,
-                role: v as Member["role"],
-                wingId: v === "wing_rep" ? x.wingId : "",
-              }))
-            }
-          />
+            <Text style={styles.label}>Role</Text>
+            <ChoiceRow
+              options={roleOptions}
+              value={role}
+              onChange={v => {
+                const next = v as Member["role"];
+                setRole(next);
+                if (next !== "wing_rep") setWingId("");
+              }}
+            />
 
-          {form.role === "wing_rep" && (
-            <>
-              <Text style={styles.label}>Wing restriction *</Text>
-              <ChoiceRow
-                options={wings.map(w => ({ label: w.name, value: w.id }))}
-                value={form.wingId}
-                onChange={v => setForm(x => ({ ...x, wingId: v }))}
-              />
-            </>
-          )}
+            <Field
+              label="Designation"
+              value={designation}
+              onChangeText={setDesignation}
+              placeholder="Optional"
+            />
 
-          <Button
-            title={busy ? "Saving…" : "Save committee member"}
-            onPress={onSave}
-            disabled={busy}
-          />
-        </ScrollView>
-      </SafeAreaView>
-    </Modal>
+            {role === "wing_rep" && (
+              <>
+                <Text style={styles.label}>Wing *</Text>
+                <ChoiceRow
+                  options={wings.map(w => ({ label: w.name, value: w.id }))}
+                  value={wingId}
+                  onChange={setWingId}
+                />
+              </>
+            )}
+
+            <Text style={styles.helper}>
+              Saving updates the existing society membership. No new user or duplicate member is created.
+            </Text>
+
+            <Button
+              title={busy ? "Saving…" : "Save role"}
+              onPress={saveRole}
+              disabled={busy || !selectedMember}
+            />
+          </ScrollView>
+        </SafeAreaView>
+      </Modal>
+    </ScrollView>
   );
 }
 
 function ReportsScreen({ society, membership, refresh }: { society: Society; membership: Member; refresh: number }) {
-  const emptySummary = { openingBalance: 0, income: 0, expenses: 0, closingBalance: 0, maintenanceGenerated: 0, maintenanceCollected: 0, maintenanceOutstanding: 0 };
+  const emptySummary = { openingBalance: 0, income: 0, expenses: 0, closingBalance: 0, maintenanceGenerated: 0, maintenanceCollected: 0, maintenanceOutstanding: 0,maintenanceRemainingFlats:0 };
   const [month, setMonth] = useState(currentMonth());
   const [summary, setSummary] = useState(emptySummary);
   const [wingSummary, setWingSummary] = useState<Record<string, typeof emptySummary>>({});
@@ -1217,10 +1473,15 @@ function ReportsScreen({ society, membership, refresh }: { society: Society; mem
 
     <View style={styles.financialStrip}>
       <Metric label="Collected balance" value={money(summary.maintenanceCollected)} />
-      <Metric label="Remaining balance" value={money(summary.maintenanceOutstanding)} />
-    </View>
+<Metric
+  label="Remaining"
+  value={`${summary.maintenanceRemainingFlats} flats`}
+/>    </View>
 
-    <View style={styles.report}>
+    <View style={[
+    styles.report,
+    { display: "none" },
+  ]}>
       <Text style={styles.cardTitle}>Monthly maintenance collection</Text>
       <Text style={styles.muted}>{monthLabel(month)}</Text>
       <View style={styles.stats}>
@@ -1308,53 +1569,2195 @@ function StatusBadge({ label }: { label: string }) { const good = ["PAID", "APPR
 function EmptyState({ title, text }: { title: string; text: string }) { return <View style={styles.emptyHero}><ClipboardList size={36} color={theme.primary} /><Text style={styles.cardTitle}>{title}</Text><Text style={styles.mutedCenter}>{text}</Text></View>; }
 
 const styles = StyleSheet.create({
-  splash: { flex: 1, backgroundColor: theme.bg, alignItems: "center", justifyContent: "center", gap: 14 }, logo: { width: 64, height: 64, borderRadius: 20, backgroundColor: theme.primary, alignItems: "center", justifyContent: "center" }, brand: { fontSize: 27, fontWeight: "800", color: theme.ink },
-  auth: { flex: 1, backgroundColor: theme.bg }, authInner: { padding: 24, paddingTop: 60, alignItems: "center" }, h1: { fontSize: 31, fontWeight: "800", color: theme.ink, marginTop: 16 }, sub: { fontSize: 15, color: theme.muted, textAlign: "center", marginTop: 6, marginBottom: 24, maxWidth: 520 }, authCard: { width: "100%", maxWidth: 520, backgroundColor: "#fff", borderRadius: 24, padding: 22, borderWidth: 1, borderColor: theme.border }, cardTitle: { fontSize: 16, fontWeight: "700", color: theme.ink }, switch: { textAlign: "center", color: theme.primary, fontWeight: "700", marginTop: 18 }, foot: { color: theme.muted, fontSize: 12, marginTop: 18, textAlign: "center" },
-  page: { flex: 1, backgroundColor: theme.bg }, container: { padding: 18, paddingBottom: 120, maxWidth: 900, width: "100%", alignSelf: "center" }, top: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 20 }, kicker: { fontSize: 11, fontWeight: "800", letterSpacing: 1.5, color: theme.primary }, h2: { fontSize: 24, fontWeight: "800", color: theme.ink }, h3: { fontSize: 20, fontWeight: "800", color: theme.ink }, section: { fontSize: 17, fontWeight: "800", color: theme.ink, marginTop: 22, marginBottom: 12 }, muted: { fontSize: 13, color: theme.muted, lineHeight: 19 }, mutedCenter: { fontSize: 13, color: theme.muted, textAlign: "center", lineHeight: 20, marginBottom: 16 }, small: { fontSize: 11, color: theme.muted, marginTop: 3 }, link: { color: theme.primary, fontWeight: "800" },
-  socCard: { backgroundColor: "#fff", borderRadius: 18, padding: 14, flexDirection: "row", alignItems: "center", gap: 12, borderWidth: 1, borderColor: theme.border, marginBottom: 10 }, avatar: { width: 48, height: 48, borderRadius: 16, backgroundColor: theme.softBlue, alignItems: "center", justifyContent: "center" }, avatarText: { fontWeight: "800", color: theme.primary }, emptyHero: { marginTop: 24, backgroundColor: "#fff", borderRadius: 24, padding: 26, alignItems: "center", borderWidth: 1, borderColor: theme.border },
-  button: { backgroundColor: theme.primary, borderRadius: 14, minHeight: 50, alignItems: "center", justifyContent: "center", paddingHorizontal: 18, marginTop: 10 }, buttonText: { color: "#fff", fontWeight: "800", fontSize: 14 }, dangerButton: { borderWidth: 1, borderColor: theme.red, borderRadius: 14, minHeight: 48, alignItems: "center", justifyContent: "center", marginTop: 10 }, dangerText: { color: theme.red, fontWeight: "800" },
-  modal: { flex: 1, backgroundColor: theme.bg, padding: 18 }, modalHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 18 }, field: { marginBottom: 13 }, label: { fontSize: 12, fontWeight: "700", color: theme.ink, marginBottom: 7 }, input: { backgroundColor: "#fff", borderWidth: 1, borderColor: theme.border, borderRadius: 13, paddingHorizontal: 14, minHeight: 48, fontSize: 15, color: theme.ink }, row: { flexDirection: "row", gap: 10 }, helper: { backgroundColor: theme.softOrange, padding: 12, borderRadius: 12, color: theme.orange, fontSize: 12, marginBottom: 14 },
-  app: { flex: 1, backgroundColor: theme.bg }, appBody: { flex: 1 }, nav: { position: "absolute", bottom: 0, left: 0, right: 0, minHeight: 76, backgroundColor: "#fff", borderTopWidth: 1, borderColor: theme.border, flexDirection: "row", justifyContent: "space-around", paddingTop: 9, paddingBottom: 8 }, navItem: { alignItems: "center", gap: 3, minWidth: 52 }, navText: { fontSize: 9, color: theme.muted }, floatingSociety: { position: "absolute", right: 15, bottom: 90, width: 42, height: 42, borderRadius: 21, backgroundColor: theme.ink, alignItems: "center", justifyContent: "center", shadowColor: "#000", shadowOpacity: 0.15, shadowRadius: 8, elevation: 5 },
-  hero: { backgroundColor: "#fff", borderRadius: 24, overflow: "hidden", borderWidth: 1, borderColor: theme.border }, cover: { height: 145, width: "100%" }, coverPlaceholder: { height: 145, backgroundColor: theme.primary, alignItems: "center", justifyContent: "center" }, profileRow: { flexDirection: "row", alignItems: "center", gap: 12, padding: 16 }, socLogo: { width: 56, height: 56, borderRadius: 18, backgroundColor: "#fff", borderWidth: 1, borderColor: theme.border, alignItems: "center", justifyContent: "center" }, greeting: { fontSize: 22, fontWeight: "800", color: theme.ink, marginTop: 20 }, stats: { flexDirection: "row", gap: 10, marginTop: 18 }, stat: { flex: 1, backgroundColor: "#fff", borderRadius: 18, padding: 13, borderWidth: 1, borderColor: theme.border }, statValue: { fontSize: 17, fontWeight: "800", color: theme.ink, marginTop: 10 }, iconSoft: { width: 36, height: 36, borderRadius: 12, backgroundColor: theme.softBlue, alignItems: "center", justifyContent: "center" }, actionGrid: { gap: 10 }, action: { backgroundColor: "#fff", borderRadius: 17, padding: 13, flexDirection: "row", alignItems: "center", gap: 12, borderWidth: 1, borderColor: theme.border }, notice: { marginTop: 18, backgroundColor: theme.softGreen, borderRadius: 18, padding: 15, flexDirection: "row", gap: 12, alignItems: "center" },
-  header: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 18 }, person: { backgroundColor: "#fff", borderRadius: 18, padding: 14, flexDirection: "row", alignItems: "center", gap: 12, borderWidth: 1, borderColor: theme.border, marginBottom: 10 }, badge: { backgroundColor: theme.softBlue, paddingHorizontal: 8, paddingVertical: 5, borderRadius: 8 }, badgeText: { fontSize: 9, fontWeight: "800", color: theme.primary },
-  tabs: { flexDirection: "row", backgroundColor: "#EDEFF4", borderRadius: 13, padding: 4, marginBottom: 14 }, tab: { flex: 1, paddingVertical: 10, alignItems: "center", borderRadius: 10 }, tabActive: { backgroundColor: "#fff" }, tabText: { fontSize: 11, color: theme.muted, fontWeight: "700" }, tabTextActive: { color: theme.primary }, totalCard: { backgroundColor: theme.ink, borderRadius: 22, padding: 20, marginBottom: 12 }, total: { fontSize: 30, fontWeight: "800", color: "#fff", marginVertical: 4 }, listRow: { backgroundColor: "#fff", borderRadius: 16, padding: 13, flexDirection: "row", alignItems: "center", gap: 12, borderWidth: 1, borderColor: theme.border, marginBottom: 8 }, amount: { fontSize: 15, fontWeight: "800", color: theme.ink }, search: { backgroundColor: "#fff", borderWidth: 1, borderColor: theme.border, borderRadius: 14, paddingHorizontal: 13, minHeight: 48, flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 12 }, wingCard: { backgroundColor: "#fff", borderRadius: 18, padding: 8, borderWidth: 1, borderColor: theme.border, marginBottom: 10 }, flatNo: { width: 52, height: 42, borderRadius: 11, backgroundColor: theme.softBlue, alignItems: "center", justifyContent: "center" }, flatText: { fontWeight: "800", color: theme.primary }, iconButton: { width: 34, height: 34, borderRadius: 11, backgroundColor: theme.softBlue, alignItems: "center", justifyContent: "center" },
-  report: { backgroundColor: "#fff", borderRadius: 20, padding: 18, borderWidth: 1, borderColor: theme.border, marginBottom: 12 }, reportValue: { fontSize: 28, fontWeight: "800", color: theme.ink, marginVertical: 5 }, financialStrip: { backgroundColor: "#fff", borderRadius: 18, padding: 16, flexDirection: "row", gap: 12, borderWidth: 1, borderColor: theme.border, marginTop: 10 }, metricValue: { fontSize: 17, fontWeight: "800", color: theme.ink, marginTop: 4 }, choice: { paddingHorizontal: 13, paddingVertical: 10, borderRadius: 12, backgroundColor: "#fff", borderWidth: 1, borderColor: theme.border, marginRight: 8 }, choiceActive: { backgroundColor: theme.softBlue, borderColor: theme.primary }, choiceText: { color: theme.muted, fontSize: 12, fontWeight: "700" }, choiceTextActive: { color: theme.primary }, chip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 20, backgroundColor: "#fff", borderWidth: 1, borderColor: theme.border, marginRight: 8 }, chipActive: { backgroundColor: theme.softBlue, borderColor: theme.primary }, chipText: { color: theme.muted, fontSize: 12, fontWeight: "700" }, chipTextActive: { color: theme.primary },
-  resultCard: { backgroundColor: "#fff", borderRadius: 16, padding: 13, flexDirection: "row", alignItems: "center", gap: 12, borderWidth: 1, borderColor: theme.border, marginBottom: 8 }, resultSelected: { borderColor: theme.primary, backgroundColor: theme.softBlue }, detailHero: { backgroundColor: theme.softBlue, borderRadius: 20, padding: 20, marginBottom: 6 }, detailNumber: { fontSize: 32, fontWeight: "900", color: theme.primary }, auditRow: { backgroundColor: "#fff", borderRadius: 16, padding: 13, flexDirection: "row", gap: 12, marginBottom: 8, borderWidth: 1, borderColor: theme.border }, monthRow: { flexDirection: "row", alignItems: "flex-end", gap: 8, marginBottom: 12 },   maintenanceSummaryGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginVertical: 14 },
-  maintenanceSummaryCard: { flexGrow: 1, flexBasis: "46%", minWidth: 160, backgroundColor: "#fff", borderRadius: 20, padding: 16, borderWidth: 1, borderColor: theme.border },
-  maintenanceSummaryHeader: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 8 },
-  maintenanceDot: { width: 9, height: 9, borderRadius: 99 },
-  summaryBig: { fontSize: 22, fontWeight: "800", color: theme.ink, marginTop: 2 },
-  summaryMoney: { fontSize: 20, fontWeight: "800", marginTop: 5 },
-  collectedBadge: { backgroundColor: theme.softGreen, borderRadius: 99, paddingHorizontal: 9, paddingVertical: 5 },
-  collectedBadgeText: { color: theme.green, fontSize: 10, fontWeight: "800" },
-  remainingBadge: { backgroundColor: theme.softRed, borderRadius: 99, paddingHorizontal: 9, paddingVertical: 5 },
-  remainingBadgeText: { color: theme.red, fontSize: 10, fontWeight: "800" },
-  historyCard: { backgroundColor: "#fff", borderRadius: 16, borderWidth: 1, borderColor: theme.border, padding: 15, marginBottom: 9, flexDirection: "row", alignItems: "center" },
-  historyAmount: { fontSize: 13, fontWeight: "800", marginTop: 2 },
-monthInput: { width: "100%", backgroundColor: "#fff", borderWidth: 1, borderColor: theme.border, borderRadius: 13, minHeight: 52, paddingHorizontal: 14, justifyContent: "space-between", flexDirection: "row", alignItems: "center", marginBottom: 13 }, monthOverlay: { flex: 1, backgroundColor: "rgba(15,23,42,0.45)", justifyContent: "center", padding: 18 }, monthPickerCard: { backgroundColor: "#fff", borderRadius: 24, padding: 18, maxWidth: 520, width: "100%", alignSelf: "center" }, monthOption: { minHeight: 52, paddingHorizontal: 14, borderRadius: 13, marginBottom: 7, borderWidth: 1, borderColor: theme.border, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }, monthOptionActive: { backgroundColor: theme.softBlue, borderColor: theme.primary },
-  errorBox: { backgroundColor: "#FEE2E2", borderWidth: 1, borderColor: "#FCA5A5", borderRadius: 12, padding: 12, marginBottom: 12 },
-  errorText: { color: "#B91C1C", fontSize: 13, lineHeight: 19, fontWeight: "600" },
-  flatGrid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between" },
-  flatCard: { backgroundColor: "#fff", borderRadius: 20, padding: 15, borderWidth: 1, borderColor: theme.border, marginBottom: 10 },
-  flatCardTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 12 },
-  flatCardName: { fontSize: 17, fontWeight: "800", color: theme.ink, marginBottom: 3 },
-  flatMeta: { flexDirection: "row", justifyContent: "space-between", marginTop: 10 },
-  flatCardFooter: { borderTopWidth: 1, borderColor: theme.border, marginTop: 12, paddingTop: 10, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  maintenanceGrid: { gap: 10 },
-  maintenanceFlatGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 10 },
-  maintenanceFlatCard: { width: "31.8%", minWidth: 112, borderRadius: 13, borderWidth: 1, padding: 9, minHeight: 105 },
-  maintenanceFlatTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  maintenanceFlatNumber: { minWidth: 42, height: 30, paddingHorizontal: 7, borderRadius: 9, alignItems: "center", justifyContent: "center" },
-  maintenanceFlatNumberText: { fontSize: 11, fontWeight: "900" },
-  collectionDot: { width: 8, height: 8, borderRadius: 99 },
-  maintenanceFlatFloor: { fontSize: 9, color: theme.muted, marginTop: 6 },
-  maintenanceFlatName: { fontSize: 11, fontWeight: "800", color: theme.ink, marginTop: 2 },
-  maintenanceFlatType: { fontSize: 9, color: theme.muted, marginTop: 1 },
-  maintenanceCard: { backgroundColor: "#fff", borderRadius: 20, padding: 15, borderWidth: 1, borderColor: theme.border, marginBottom: 10 },
-  maintenanceCardTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 10 },
-  maintenanceName: { fontSize: 16, fontWeight: "800", color: theme.ink, marginBottom: 2 },
-  maintenanceAmounts: { flexDirection: "row", gap: 8, marginTop: 14 },
-  maintenanceAmount: { flex: 1, backgroundColor: theme.bg, borderRadius: 12, padding: 10 },
-  collectButton: { backgroundColor: theme.primary, borderRadius: 13, minHeight: 46, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 8, marginTop: 12 },
-  logoutIconButton: { width: 36, height: 36, borderRadius: 11, backgroundColor: theme.bg, borderWidth: 1, borderColor: theme.border, alignItems: "center", justifyContent: "center" },
+  /* =========================
+     HOME HEADER
+  ========================= */
+
+  homeHeader: {
+    width: "100%",
+    height: 76,
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 28,
+    backgroundColor: "#000",
+    borderBottomWidth: 1,
+    borderBottomColor: "#222",
+  },
+
+  homeHeaderMobile: {
+    height: 64,
+    paddingHorizontal: 10,
+  },
+
+  homeLogoWrap: {
+    width: 72,
+    height: 60,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+
+  homeLogo: {
+    width: 68,
+    height: 56,
+  },
+
+  homeBrandText: {
+    justifyContent: "center",
+    marginLeft: 5,
+    marginRight: 18,
+  },
+
+  homeBrandTitle: {
+    fontSize: 20,
+    lineHeight: 23,
+    fontWeight: "800",
+    color: "#FF3B81",
+    letterSpacing: 0.5,
+  },
+
+  homeBrandSubtitle: {
+    marginTop: 1,
+    fontSize: 15,
+    lineHeight: 19,
+    fontWeight: "400",
+    color: "#00D9FF",
+    letterSpacing: 0.3,
+  },
+
+  homeBlissLogoWrap: {
+    width: 92,
+    height: 58,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+
+  homeBlissLogo: {
+    width: 88,
+    height: 54,
+  },
+
+  homeLoginButton: {
+    marginLeft: "auto",
+    backgroundColor: "#FF3B81",
+    paddingHorizontal: 22,
+    paddingVertical: 11,
+    borderRadius: 25,
+  },
+
+  homeLoginText: {
+    color: "#fff",
+    fontSize: 15,
+    fontWeight: "600",
+  },
+
+  /* =========================
+     LANDING PAGE
+  ========================= */
+
+  landing: {
+    flex: 1,
+    backgroundColor: "#070708",
+  },
+
+  landingScroll: {
+    paddingBottom: 30,
+    backgroundColor: "#070708",
+  },
+
+  landingNav: {
+    width: "100%",
+    maxWidth: 1180,
+    alignSelf: "center",
+    minHeight: 76,
+    paddingHorizontal: 24,
+    paddingVertical: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 18,
+  },
+
+  landingBrand: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+
+  landingBrandIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: "#F97316",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  landingBrandText: {
+    color: "#fff",
+    fontSize: 17,
+    fontWeight: "900",
+    lineHeight: 17,
+  },
+
+  landingBrandAccent: {
+    color: "#FBBF24",
+    fontSize: 17,
+    fontWeight: "900",
+    lineHeight: 17,
+  },
+
+  landingNavLinks: {
+    flexDirection: "row",
+    gap: 34,
+    flex: 1,
+    justifyContent: "center",
+  },
+
+  landingNavText: {
+    color: "#D4D4D8",
+    fontSize: 13,
+    fontWeight: "700",
+  },
+
+  landingLogin: {
+    backgroundColor: "#F97316",
+    borderRadius: 24,
+    paddingHorizontal: 19,
+    paddingVertical: 11,
+  },
+
+  landingLoginText: {
+    color: "#fff",
+    fontSize: 13,
+    fontWeight: "900",
+  },
+
+  landingHero: {
+    width: "100%",
+    maxWidth: 1180,
+    alignSelf: "center",
+    minHeight: 570,
+    paddingHorizontal: 24,
+    paddingTop: 58,
+    paddingBottom: 54,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 36,
+  },
+
+  landingHeroMobile: {
+    flexDirection: "column",
+    paddingTop: 35,
+    minHeight: 0,
+  },
+
+  landingHeroCopy: {
+    flex: 1,
+    zIndex: 2,
+  },
+
+  landingEyebrow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginBottom: 18,
+  },
+
+  landingEyebrowDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 99,
+    backgroundColor: "#F97316",
+  },
+
+  landingEyebrowText: {
+    color: "#FDBA74",
+    fontSize: 11,
+    fontWeight: "900",
+    letterSpacing: 1.3,
+  },
+
+  landingTitle: {
+    color: "#fff",
+    fontSize: 57,
+    lineHeight: 62,
+    fontWeight: "900",
+    letterSpacing: -2,
+  },
+
+  landingTitleMobile: {
+    fontSize: 39,
+    lineHeight: 44,
+    letterSpacing: -1,
+  },
+
+  landingTitleAccent: {
+    color: "#F97316",
+  },
+
+  landingDescription: {
+    color: "#A1A1AA",
+    fontSize: 17,
+    lineHeight: 28,
+    maxWidth: 600,
+    marginTop: 22,
+  },
+
+  landingDescriptionStrong: {
+    color: "#E4E4E7",
+    fontWeight: "800",
+  },
+
+  landingActions: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 11,
+    marginTop: 29,
+  },
+
+  landingPrimaryButton: {
+    minHeight: 48,
+    borderRadius: 15,
+    paddingHorizontal: 18,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    backgroundColor: "#F97316",
+  },
+
+  landingPrimaryText: {
+    color: "#fff",
+    fontSize: 13,
+    fontWeight: "900",
+  },
+
+  landingSecondaryButton: {
+    minHeight: 48,
+    borderRadius: 15,
+    paddingHorizontal: 18,
+    borderWidth: 1,
+    borderColor: "#3F3F46",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  landingSecondaryText: {
+    color: "#E4E4E7",
+    fontSize: 13,
+    fontWeight: "800",
+  },
+
+  landingTrust: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginTop: 20,
+  },
+
+  landingTrustText: {
+    color: "#71717A",
+    fontSize: 11,
+  },
+
+  landingVisual: {
+    flex: 0.95,
+    minHeight: 410,
+    alignItems: "center",
+    justifyContent: "center",
+    position: "relative",
+  },
+
+  landingVisualMobile: {
+    width: "100%",
+    minHeight: 350,
+  },
+
+  landingGlow: {
+    position: "absolute",
+    width: 350,
+    height: 350,
+    borderRadius: 175,
+    backgroundColor: "#7C2D12",
+    opacity: 0.22,
+  },
+
+  /* =========================
+     DASHBOARD MOCK
+  ========================= */
+
+  dashboardMock: {
+    width: "100%",
+    maxWidth: 470,
+    backgroundColor: "#111113",
+    borderWidth: 1,
+    borderColor: "#27272A",
+    borderRadius: 27,
+    padding: 18,
+    shadowColor: "#000",
+    shadowOpacity: 0.5,
+    shadowRadius: 25,
+    elevation: 10,
+    transform: [{ rotate: "1deg" }],
+  },
+
+  mockTop: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 9,
+  },
+
+  mockLogoSmall: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    backgroundColor: "#F97316",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  mockBrand: {
+    color: "#F4F4F5",
+    fontSize: 12,
+    fontWeight: "900",
+  },
+
+  mockSub: {
+    color: "#71717A",
+    fontSize: 9,
+    marginTop: 1,
+  },
+
+  mockStatus: {
+    marginLeft: "auto",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+    borderRadius: 99,
+    backgroundColor: "#052E16",
+  },
+
+  mockStatusDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 99,
+    backgroundColor: "#4ADE80",
+  },
+
+  mockStatusText: {
+    color: "#86EFAC",
+    fontSize: 8,
+    fontWeight: "900",
+  },
+
+  mockBalance: {
+    backgroundColor: "#18181B",
+    borderRadius: 18,
+    marginTop: 16,
+    padding: 16,
+  },
+
+  mockLabel: {
+    color: "#71717A",
+    fontSize: 10,
+  },
+
+  mockAmount: {
+    color: "#fff",
+    fontSize: 28,
+    fontWeight: "900",
+    marginTop: 4,
+  },
+
+  mockPositive: {
+    color: "#86EFAC",
+    fontSize: 9,
+    fontWeight: "700",
+    marginTop: 5,
+  },
+
+  mockGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+    marginTop: 9,
+  },
+
+  mockCard: {
+    flexBasis: "48%",
+    flexGrow: 1,
+    backgroundColor: "#18181B",
+    borderRadius: 15,
+    padding: 12,
+  },
+
+  mockValue: {
+    color: "#fff",
+    fontSize: 16,
+    fontWeight: "900",
+    marginTop: 8,
+  },
+
+  mockCardLabel: {
+    color: "#71717A",
+    fontSize: 9,
+    marginTop: 2,
+  },
+
+  mockProgress: {
+    backgroundColor: "#18181B",
+    borderRadius: 15,
+    padding: 13,
+    marginTop: 9,
+  },
+
+  mockProgressHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+  },
+
+  mockProgressTitle: {
+    color: "#D4D4D8",
+    fontSize: 10,
+    fontWeight: "700",
+  },
+
+  mockProgressPercent: {
+    color: "#FDBA74",
+    fontSize: 10,
+    fontWeight: "900",
+  },
+
+  mockProgressTrack: {
+    height: 7,
+    borderRadius: 99,
+    backgroundColor: "#27272A",
+    marginTop: 9,
+    overflow: "hidden",
+  },
+
+  mockProgressFill: {
+    width: "92%",
+    height: "100%",
+    backgroundColor: "#F97316",
+    borderRadius: 99,
+  },
+
+  mockProgressSub: {
+    color: "#71717A",
+    fontSize: 8,
+    marginTop: 6,
+  },
+
+  /* =========================
+     LANDING STATS
+  ========================= */
+
+  landingStats: {
+    width: "100%",
+    maxWidth: 1130,
+    alignSelf: "center",
+    marginHorizontal: 24,
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: "#27272A",
+    flexDirection: "row",
+    flexWrap: "wrap",
+    paddingVertical: 23,
+  },
+
+  landingStat: {
+    flex: 1,
+    minWidth: 150,
+    alignItems: "center",
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+  },
+
+  landingStatValue: {
+    color: "#fff",
+    fontSize: 19,
+    fontWeight: "900",
+  },
+
+  landingStatLabel: {
+    color: "#71717A",
+    fontSize: 10,
+    marginTop: 4,
+    textAlign: "center",
+  },
+
+  /* =========================
+     PARTNERS
+  ========================= */
+
+  partnerSection: {
+    width: "100%",
+    maxWidth: 1050,
+    alignSelf: "center",
+    paddingHorizontal: 24,
+    paddingVertical: 55,
+    alignItems: "center",
+  },
+
+  partnerEyebrow: {
+    color: "#52525B",
+    fontSize: 10,
+    fontWeight: "900",
+    letterSpacing: 1.5,
+    marginBottom: 25,
+  },
+
+  partnerRow: {
+    width: "100%",
+    justifyContent: "center",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 34,
+  },
+
+  partnerRowMobile: {
+    flexDirection: "column",
+    gap: 20,
+  },
+
+  partnerDivider: {
+    width: 1,
+    height: 38,
+    backgroundColor: "#27272A",
+  },
+
+  partnerLogo: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    minWidth: 155,
+    justifyContent: "center",
+  },
+
+  partnerLogoMark: {
+    width: 42,
+    height: 42,
+    borderRadius: 14,
+    backgroundColor: "#FBBF24",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  partnerLogoMarkSociety: {
+    backgroundColor: "#F97316",
+  },
+
+  partnerLogoMarkTech7: {
+    backgroundColor: "#4338CA",
+  },
+
+  blissMark: {
+    color: "#111827",
+    fontSize: 24,
+    fontWeight: "900",
+  },
+
+  tech7Mark: {
+    color: "#fff",
+    fontSize: 25,
+    fontWeight: "900",
+  },
+
+  partnerName: {
+    color: "#F4F4F5",
+    fontSize: 15,
+    fontWeight: "900",
+  },
+
+  partnerAccent: {
+    color: "#F97316",
+    fontSize: 13,
+    fontWeight: "800",
+  },
+
+  /* =========================
+     FEATURES
+  ========================= */
+
+  featureSection: {
+    width: "100%",
+    maxWidth: 1120,
+    alignSelf: "center",
+    paddingHorizontal: 24,
+    paddingVertical: 48,
+  },
+
+  featureHeading: {
+    alignItems: "center",
+    maxWidth: 700,
+    alignSelf: "center",
+  },
+
+  featureEyebrow: {
+    color: "#FDBA74",
+    fontSize: 10,
+    fontWeight: "900",
+    letterSpacing: 1.5,
+  },
+
+  featureTitle: {
+    color: "#fff",
+    fontSize: 32,
+    lineHeight: 38,
+    fontWeight: "900",
+    textAlign: "center",
+    marginTop: 10,
+  },
+
+  featureSubtitle: {
+    color: "#71717A",
+    fontSize: 13,
+    lineHeight: 21,
+    textAlign: "center",
+    marginTop: 9,
+  },
+
+  featureGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 12,
+    marginTop: 30,
+  },
+
+  landingFeature: {
+    flexGrow: 1,
+    flexBasis: "30%",
+    minWidth: 230,
+    backgroundColor: "#111113",
+    borderWidth: 1,
+    borderColor: "#27272A",
+    borderRadius: 20,
+    padding: 18,
+  },
+
+  landingFeatureIcon: {
+    width: 42,
+    height: 42,
+    borderRadius: 13,
+    backgroundColor: "#7C2D12",
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 15,
+  },
+
+  landingFeatureTitle: {
+    color: "#F4F4F5",
+    fontSize: 15,
+    fontWeight: "900",
+  },
+
+  landingFeatureText: {
+    color: "#71717A",
+    fontSize: 11,
+    lineHeight: 18,
+    marginTop: 6,
+  },
+
+  /* =========================
+     BOTTOM CTA
+  ========================= */
+
+  landingBottomCta: {
+    width: "100%",
+    maxWidth: 1120,
+    alignSelf: "center",
+    marginTop: 40,
+    marginBottom: 50,
+    padding: 24,
+    marginHorizontal: 24,
+    borderRadius: 23,
+    backgroundColor: "#171717",
+    borderWidth: 1,
+    borderColor: "#27272A",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 20,
+    flexWrap: "wrap",
+  },
+
+  bottomCtaTitle: {
+    color: "#fff",
+    fontSize: 23,
+    fontWeight: "900",
+  },
+
+  bottomCtaText: {
+    color: "#71717A",
+    fontSize: 12,
+    marginTop: 5,
+  },
+
+  landingFooter: {
+    width: "100%",
+    maxWidth: 1120,
+    alignSelf: "center",
+    borderTopWidth: 1,
+    borderColor: "#27272A",
+    paddingHorizontal: 24,
+    paddingTop: 22,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 15,
+    flexWrap: "wrap",
+  },
+
+  footerBrandText: {
+    color: "#E4E4E7",
+    fontSize: 13,
+    fontWeight: "900",
+  },
+
+  footerText: {
+    color: "#52525B",
+    fontSize: 10,
+  },
+
+  /* =========================
+     AUTH
+  ========================= */
+
+  authBack: {
+    alignSelf: "flex-start",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 2,
+    marginBottom: 12,
+  },
+
+  authBackText: {
+    color: theme.primary,
+    fontSize: 12,
+    fontWeight: "800",
+  },
+
+  splash: {
+    flex: 1,
+    backgroundColor: theme.bg,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 14,
+  },
+
+  /* =========================
+     COMPACT HOME
+  ========================= */
+
+  landingCompact: {
+    flex: 1,
+    backgroundColor: "#0B0B0C",
+  },
+
+  landingCompactScroll: {
+    paddingBottom: 18,
+    backgroundColor: "#0B0B0C",
+  },
+
+  homeBrandFallback: {
+    display: "none",
+  },
+
+  homeHero: {
+    width: "100%",
+    maxWidth: 1120,
+    alignSelf: "center",
+    minHeight: 350,
+    paddingHorizontal: 22,
+    paddingVertical: 48,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 48,
+  },
+
+  homeHeroMobile: {
+    minHeight: 0,
+    paddingHorizontal: 18,
+    paddingVertical: 42,
+  },
+
+  homeHeroCopy: {
+    flex: 1,
+  },
+
+  homeEyebrow: {
+    color: "#F97316",
+    fontSize: 10,
+    fontWeight: "900",
+    letterSpacing: 1.1,
+    marginBottom: 13,
+  },
+
+  homeTitle: {
+    color: "#fff",
+    fontSize: 48,
+    lineHeight: 53,
+    fontWeight: "900",
+    letterSpacing: -1.5,
+  },
+
+  homeTitleMobile: {
+    fontSize: 36,
+    lineHeight: 41,
+    letterSpacing: -0.8,
+  },
+
+  homeTitleAccent: {
+    color: "#F97316",
+  },
+
+  homeDescription: {
+    color: "#A1A1AA",
+    fontSize: 15,
+    lineHeight: 23,
+    maxWidth: 560,
+    marginTop: 15,
+  },
+
+  homePrimaryButton: {
+    marginTop: 22,
+    alignSelf: "flex-start",
+    backgroundColor: "#F97316",
+    borderRadius: 10,
+    minHeight: 44,
+    paddingHorizontal: 17,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 5,
+  },
+
+  homePrimaryText: {
+    color: "#fff",
+    fontSize: 13,
+    fontWeight: "900",
+  },
+
+  homePreview: {
+    width: 340,
+    backgroundColor: "#141416",
+    borderWidth: 1,
+    borderColor: "#29292E",
+    borderRadius: 16,
+    padding: 20,
+  },
+
+  homePreviewTitle: {
+    color: "#fff",
+    fontSize: 18,
+    fontWeight: "800",
+  },
+
+  homePreviewSub: {
+    color: "#888891",
+    fontSize: 12,
+    marginTop: 4,
+  },
+
+  homePreviewLine: {
+    height: 1,
+    backgroundColor: "#29292E",
+    marginVertical: 17,
+  },
+
+  homePreviewRow: {
+    flexDirection: "row",
+    gap: 10,
+    marginBottom: 10,
+  },
+
+  homePreviewItem: {
+    flex: 1,
+    backgroundColor: "#1B1B1F",
+    borderRadius: 10,
+    padding: 13,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+
+  homePreviewValue: {
+    color: "#E4E4E7",
+    fontSize: 12,
+    fontWeight: "700",
+  },
+
+  homeFeaturesSection: {
+    width: "100%",
+    maxWidth: 1120,
+    alignSelf: "center",
+    paddingHorizontal: 22,
+    paddingVertical: 20,
+  },
+
+  homeSectionTitle: {
+    color: "#fff",
+    fontSize: 19,
+    fontWeight: "800",
+    marginBottom: 12,
+  },
+
+  homeFeatureRow: {
+    flexDirection: "row",
+    gap: 10,
+  },
+
+  homeFeatureRowMobile: {
+    flexWrap: "wrap",
+  },
+
+  homeFeatureCard: {
+    flex: 1,
+    minWidth: 130,
+    backgroundColor: "#141416",
+    borderWidth: 1,
+    borderColor: "#252529",
+    borderRadius: 12,
+    padding: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 9,
+  },
+
+  homeFeatureIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: 9,
+    backgroundColor: "#241914",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  homeFeatureText: {
+    color: "#E4E4E7",
+    fontSize: 12,
+    fontWeight: "800",
+    flexShrink: 1,
+  },
+
+  homeAbout: {
+    width: "100%",
+    maxWidth: 1120,
+    alignSelf: "center",
+    paddingHorizontal: 22,
+    paddingVertical: 22,
+  },
+
+  homeAboutTitle: {
+    color: "#fff",
+    fontSize: 18,
+    fontWeight: "800",
+  },
+
+  homeAboutText: {
+    color: "#92929B",
+    fontSize: 13,
+    lineHeight: 20,
+    maxWidth: 700,
+    marginTop: 6,
+  },
+
+  homePartners: {
+    width: "100%",
+    maxWidth: 1120,
+    alignSelf: "center",
+    paddingHorizontal: 22,
+    paddingVertical: 20,
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: "#202024",
+  },
+
+  homePartnersLabel: {
+    color: "#777780",
+    fontSize: 9,
+    fontWeight: "900",
+    letterSpacing: 1,
+    textAlign: "center",
+    marginBottom: 13,
+  },
+
+  homePartnerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 28,
+  },
+
+  homePartnerRowMobile: {
+    flexWrap: "wrap",
+    gap: 16,
+  },
+
+  homePartnerLogo: {
+    width: 150,
+    height: 45,
+  },
+
+  homeFooter: {
+    width: "100%",
+    maxWidth: 1120,
+    alignSelf: "center",
+    alignItems: "center",
+    paddingHorizontal: 22,
+    paddingTop: 20,
+    paddingBottom: 5,
+  },
+
+  homeFooterBrand: {
+    color: "#fff",
+    fontSize: 14,
+    fontWeight: "900",
+  },
+
+  homeFooterText: {
+    color: "#777780",
+    fontSize: 11,
+    marginTop: 4,
+  },
+
+  homeCopyright: {
+    color: "#55555C",
+    fontSize: 10,
+    marginTop: 9,
+  },
+
+  /* =========================
+     BASIC / AUTH STYLES
+  ========================= */
+
+  logo: {
+    width: 64,
+    height: 64,
+    borderRadius: 20,
+    backgroundColor: theme.primary,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  brand: {
+    fontSize: 27,
+    fontWeight: "800",
+    color: theme.ink,
+  },
+
+  auth: {
+    flex: 1,
+    backgroundColor: theme.bg,
+  },
+
+  authInner: {
+    padding: 24,
+    paddingTop: 60,
+    alignItems: "center",
+  },
+
+  h1: {
+    fontSize: 31,
+    fontWeight: "800",
+    color: theme.ink,
+    marginTop: 16,
+  },
+
+  sub: {
+    fontSize: 15,
+    color: theme.muted,
+    textAlign: "center",
+    marginTop: 6,
+    marginBottom: 24,
+    maxWidth: 520,
+  },
+
+  authCard: {
+    marginTop: 10,
+    width: "100%",
+    maxWidth: 520,
+    backgroundColor: "#fff",
+    borderRadius: 24,
+    padding: 22,
+    borderWidth: 1,
+    borderColor: theme.border,
+  },
+
+  cardTitle: {
+    fontSize: 16,
+    fontWeight: "700",
+    color: theme.ink,
+  },
+
+  switch: {
+    textAlign: "center",
+    color: theme.primary,
+    fontWeight: "700",
+    marginTop: 18,
+  },
+
+  foot: {
+    color: theme.muted,
+    fontSize: 12,
+    marginTop: 18,
+    textAlign: "center",
+  },
+
+  /* =========================
+     COMMON PAGE
+  ========================= */
+
+  page: {
+    flex: 1,
+    backgroundColor: theme.bg,
+  },
+
+  container: {
+    padding: 18,
+    paddingBottom: 120,
+    maxWidth: 900,
+    width: "100%",
+    alignSelf: "center",
+  },
+
+  top: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 20,
+  },
+
+  kicker: {
+    fontSize: 11,
+    fontWeight: "800",
+    letterSpacing: 1.5,
+    color: theme.primary,
+  },
+
+  h2: {
+    fontSize: 24,
+    fontWeight: "800",
+    color: theme.ink,
+  },
+
+  h3: {
+    fontSize: 20,
+    fontWeight: "800",
+    color: theme.ink,
+  },
+
+  section: {
+    fontSize: 17,
+    fontWeight: "800",
+    color: theme.ink,
+    marginTop: 22,
+    marginBottom: 12,
+  },
+
+  muted: {
+    fontSize: 13,
+    color: theme.muted,
+    lineHeight: 19,
+  },
+
+  mutedCenter: {
+    fontSize: 13,
+    color: theme.muted,
+    textAlign: "center",
+    lineHeight: 20,
+    marginBottom: 16,
+  },
+
+  small: {
+    fontSize: 11,
+    color: theme.muted,
+    marginTop: 3,
+  },
+
+  link: {
+    color: theme.primary,
+    fontWeight: "800",
+  },
+
+  /* =========================
+     SOCIETY
+  ========================= */
+
+  socCard: {
+    backgroundColor: "#fff",
+    borderRadius: 18,
+    padding: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    borderWidth: 1,
+    borderColor: theme.border,
+    marginBottom: 10,
+  },
+
+  avatar: {
+    width: 48,
+    height: 48,
+    borderRadius: 16,
+    backgroundColor: theme.softBlue,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  avatarText: {
+    fontWeight: "800",
+    color: theme.primary,
+  },
+
+  emptyHero: {
+    marginTop: 24,
+    backgroundColor: "#fff",
+    borderRadius: 24,
+    padding: 26,
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: theme.border,
+  },
+
+  button: {
+    backgroundColor: theme.primary,
+    borderRadius: 14,
+    minHeight: 50,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 18,
+    marginTop: 10,
+  },
+
+  buttonText: {
+    color: "#fff",
+    fontWeight: "800",
+    fontSize: 14,
+  },
+
+  dangerButton: {
+    borderWidth: 1,
+    borderColor: theme.red,
+    borderRadius: 14,
+    minHeight: 48,
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: 10,
+  },
+
+  dangerText: {
+    color: theme.red,
+    fontWeight: "800",
+  },
+
+  /* =========================
+     MODAL / FORM
+  ========================= */
+
+  modal: {
+    flex: 1,
+    backgroundColor: theme.bg,
+    padding: 18,
+  },
+
+  modalHead: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 18,
+  },
+
+  field: {
+    marginBottom: 13,
+  },
+
+  label: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: theme.ink,
+    marginBottom: 7,
+  },
+
+  input: {
+    backgroundColor: "#fff",
+    borderWidth: 1,
+    borderColor: theme.border,
+    borderRadius: 13,
+    paddingHorizontal: 14,
+    minHeight: 48,
+    fontSize: 15,
+    color: theme.ink,
+  },
+
+  row: {
+    flexDirection: "row",
+    gap: 10,
+  },
+
+  helper: {
+    backgroundColor: theme.softOrange,
+    padding: 12,
+    borderRadius: 12,
+    color: theme.orange,
+    fontSize: 12,
+    marginBottom: 14,
+  },
+
+  /* =========================
+     APP
+  ========================= */
+
+  app: {
+    flex: 1,
+    backgroundColor: theme.bg,
+  },
+
+  societyBar: {
+    minHeight: 64,
+    backgroundColor: "#fff",
+    borderBottomWidth: 1,
+    borderColor: theme.border,
+    paddingHorizontal: 16,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+
+  societyBarIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 11,
+    backgroundColor: theme.softBlue,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  societyBarName: {
+    fontSize: 14,
+    fontWeight: "800",
+    color: theme.ink,
+  },
+
+  societyBarMeta: {
+    fontSize: 11,
+    color: theme.muted,
+    marginTop: 2,
+  },
+
+  societyBarAction: {
+    minHeight: 36,
+    paddingHorizontal: 10,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: theme.border,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    backgroundColor: "#fff",
+  },
+
+  societyBarActionText: {
+    fontSize: 11,
+    fontWeight: "700",
+    color: theme.ink,
+  },
+
+  appBody: {
+    flex: 1,
+  },
+
+  nav: {
+    position: "absolute",
+    bottom: 0,
+    left: 0,
+    right: 0,
+    minHeight: 76,
+    backgroundColor: "#fff",
+    borderTopWidth: 1,
+    borderColor: theme.border,
+    flexDirection: "row",
+    justifyContent: "space-around",
+    paddingTop: 9,
+    paddingBottom: 8,
+  },
+
+  navItem: {
+    alignItems: "center",
+    gap: 3,
+    minWidth: 52,
+  },
+
+  navText: {
+    fontSize: 9,
+    color: theme.muted,
+  },
+
+  floatingSociety: {
+    position: "absolute",
+    right: 15,
+    bottom: 90,
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: theme.ink,
+    alignItems: "center",
+    justifyContent: "center",
+    shadowColor: "#000",
+    shadowOpacity: 0.15,
+    shadowRadius: 8,
+    elevation: 5,
+  },
+
+  /* =========================
+     DASHBOARD
+  ========================= */
+
+  dashboardIntro: {
+    backgroundColor: "#fff",
+    borderRadius: 18,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: theme.border,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
+
+  dashboardSocietyIcon: {
+    width: 50,
+    height: 50,
+    borderRadius: 14,
+    backgroundColor: theme.softBlue,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  hero: {
+    backgroundColor: "#fff",
+    borderRadius: 24,
+    overflow: "hidden",
+    borderWidth: 1,
+    borderColor: theme.border,
+  },
+
+  cover: {
+    height: 145,
+    width: "100%",
+  },
+
+  coverPlaceholder: {
+    height: 145,
+    backgroundColor: theme.primary,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  profileRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    padding: 16,
+  },
+
+  socLogo: {
+    width: 56,
+    height: 56,
+    borderRadius: 18,
+    backgroundColor: "#fff",
+    borderWidth: 1,
+    borderColor: theme.border,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  greeting: {
+    fontSize: 22,
+    fontWeight: "800",
+    color: theme.ink,
+    marginTop: 20,
+  },
+
+  stats: {
+    flexDirection: "row",
+    gap: 10,
+    marginTop: 18,
+  },
+
+  stat: {
+    flex: 1,
+    backgroundColor: "#fff",
+    borderRadius: 18,
+    padding: 13,
+    borderWidth: 1,
+    borderColor: theme.border,
+  },
+
+  statValue: {
+    fontSize: 17,
+    fontWeight: "800",
+    color: theme.ink,
+    marginTop: 10,
+  },
+
+  iconSoft: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    backgroundColor: theme.softBlue,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  actionGrid: {
+    gap: 10,
+  },
+
+  action: {
+    backgroundColor: "#fff",
+    borderRadius: 17,
+    padding: 13,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    borderWidth: 1,
+    borderColor: theme.border,
+  },
+
+  notice: {
+    marginTop: 18,
+    backgroundColor: theme.softGreen,
+    borderRadius: 18,
+    padding: 15,
+    flexDirection: "row",
+    gap: 12,
+    alignItems: "center",
+  },
+
+  /* =========================
+     PEOPLE
+  ========================= */
+
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    marginBottom: 18,
+  },
+
+  person: {
+    backgroundColor: "#fff",
+    borderRadius: 18,
+    padding: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    borderWidth: 1,
+    borderColor: theme.border,
+    marginBottom: 10,
+  },
+
+  badge: {
+    backgroundColor: theme.softBlue,
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+    borderRadius: 8,
+  },
+
+  badgeText: {
+    fontSize: 9,
+    fontWeight: "800",
+    color: theme.primary,
+  },
+
+  /* =========================
+     TABS / PAYMENTS
+  ========================= */
+
+  tabs: {
+    flexDirection: "row",
+    backgroundColor: "#EDEFF4",
+    borderRadius: 13,
+    padding: 4,
+    marginBottom: 14,
+  },
+
+  tab: {
+    flex: 1,
+    paddingVertical: 10,
+    alignItems: "center",
+    borderRadius: 10,
+  },
+
+  tabActive: {
+    backgroundColor: "#fff",
+  },
+
+  tabText: {
+    fontSize: 11,
+    color: theme.muted,
+    fontWeight: "700",
+  },
+
+  tabTextActive: {
+    color: theme.primary,
+  },
+
+  totalCard: {
+    backgroundColor: theme.ink,
+    borderRadius: 22,
+    padding: 20,
+    marginBottom: 12,
+  },
+
+  total: {
+    fontSize: 30,
+    fontWeight: "800",
+    color: "#fff",
+    marginVertical: 4,
+  },
+
+  listRow: {
+    backgroundColor: "#fff",
+    borderRadius: 16,
+    padding: 13,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    borderWidth: 1,
+    borderColor: theme.border,
+    marginBottom: 8,
+  },
+
+  amount: {
+    fontSize: 15,
+    fontWeight: "800",
+    color: theme.ink,
+  },
+
+  search: {
+    backgroundColor: "#fff",
+    borderWidth: 1,
+    borderColor: theme.border,
+    borderRadius: 14,
+    paddingHorizontal: 13,
+    minHeight: 48,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginBottom: 12,
+  },
+
+  /* =========================
+     WINGS / FLATS
+  ========================= */
+
+  wingCard: {
+    backgroundColor: "#fff",
+    borderRadius: 18,
+    padding: 8,
+    borderWidth: 1,
+    borderColor: theme.border,
+    marginBottom: 10,
+  },
+
+  flatNo: {
+    width: 52,
+    height: 42,
+    borderRadius: 11,
+    backgroundColor: theme.softBlue,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  flatText: {
+    fontWeight: "800",
+    color: theme.primary,
+  },
+
+  iconButton: {
+    width: 34,
+    height: 34,
+    borderRadius: 11,
+    backgroundColor: theme.softBlue,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  /* =========================
+     REPORTS
+  ========================= */
+
+  report: {
+    backgroundColor: "#fff",
+    borderRadius: 20,
+    padding: 18,
+    borderWidth: 1,
+    borderColor: theme.border,
+    marginBottom: 12,
+  },
+
+  reportValue: {
+    fontSize: 28,
+    fontWeight: "800",
+    color: theme.ink,
+    marginVertical: 5,
+  },
+
+  financialStrip: {
+    backgroundColor: "#fff",
+    alignItems: "center",
+    borderRadius: 18,
+    padding: 16,
+    flexDirection: "row",
+    gap: 12,
+    borderWidth: 1,
+    borderColor: theme.border,
+    marginTop: 10,
+  },
+
+  metricValue: {
+    fontSize: 17,
+    fontWeight: "800",
+    color: theme.ink,
+    marginTop: 4,
+  },
+
+  choice: {
+    paddingHorizontal: 13,
+    paddingVertical: 10,
+    borderRadius: 12,
+    backgroundColor: "#fff",
+    borderWidth: 1,
+    borderColor: theme.border,
+    marginRight: 8,
+  },
+
+  choiceActive: {
+    backgroundColor: theme.softBlue,
+    borderColor: theme.primary,
+  },
+
+  choiceText: {
+    color: theme.muted,
+    fontSize: 12,
+    fontWeight: "700",
+  },
+
+  choiceTextActive: {
+    color: theme.primary,
+  },
+
+  chip: {
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 20,
+    backgroundColor: "#fff",
+    borderWidth: 1,
+    borderColor: theme.border,
+    marginRight: 8,
+  },
+
+  chipActive: {
+    backgroundColor: theme.softBlue,
+    borderColor: theme.primary,
+  },
+
+  chipText: {
+    color: theme.muted,
+    fontSize: 12,
+    fontWeight: "700",
+  },
+
+  chipTextActive: {
+    color: theme.primary,
+  },
+
+  /* =========================
+     RESULTS
+  ========================= */
+
+  resultCard: {
+    backgroundColor: "#fff",
+    borderRadius: 16,
+    padding: 13,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    borderWidth: 1,
+    borderColor: theme.border,
+    marginBottom: 8,
+  },
+
+  resultSelected: {
+    borderColor: theme.primary,
+    backgroundColor: theme.softBlue,
+  },
+
+  detailHero: {
+    backgroundColor: theme.softBlue,
+    borderRadius: 20,
+    padding: 20,
+    marginBottom: 6,
+  },
+
+  detailNumber: {
+    fontSize: 32,
+    fontWeight: "900",
+    color: theme.primary,
+  },
+
+  auditRow: {
+    backgroundColor: "#fff",
+    borderRadius: 16,
+    padding: 13,
+    flexDirection: "row",
+    gap: 12,
+    marginBottom: 8,
+    borderWidth: 1,
+    borderColor: theme.border,
+  },
+
+  monthRow: {
+    flexDirection: "row",
+    alignItems: "flex-end",
+    gap: 8,
+    marginBottom: 12,
+  },
+
+  /* =========================
+     MAINTENANCE
+  ========================= */
+
+  maintenanceSummaryGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 10,
+    marginVertical: 14,
+  },
+
+  maintenanceSummaryCard: {
+    flexGrow: 1,
+    flexBasis: "46%",
+    minWidth: 160,
+    backgroundColor: "#fff",
+    borderRadius: 20,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: theme.border,
+  },
+
+  maintenanceSummaryHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginBottom: 8,
+  },
+
+  maintenanceDot: {
+    width: 9,
+    height: 9,
+    borderRadius: 99,
+  },
+
+  summaryBig: {
+    fontSize: 22,
+    fontWeight: "800",
+    color: theme.ink,
+    marginTop: 2,
+  },
+
+  summaryMoney: {
+    fontSize: 20,
+    fontWeight: "800",
+    marginTop: 5,
+  },
+
+  collectedBadge: {
+    backgroundColor: theme.softGreen,
+    borderRadius: 99,
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+  },
+
+  collectedBadgeText: {
+    color: theme.green,
+    fontSize: 10,
+    fontWeight: "800",
+  },
+
+  remainingBadge: {
+    backgroundColor: theme.softRed,
+    borderRadius: 99,
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+  },
+
+  remainingBadgeText: {
+    color: theme.red,
+    fontSize: 10,
+    fontWeight: "800",
+  },
+
+  historyCard: {
+    backgroundColor: "#fff",
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: theme.border,
+    padding: 15,
+    marginBottom: 9,
+    flexDirection: "row",
+    alignItems: "center",
+  },
+
+  historyAmount: {
+    fontSize: 13,
+    fontWeight: "800",
+    marginTop: 2,
+  },
+
+  monthInput: {
+    width: "100%",
+    backgroundColor: "#fff",
+    borderWidth: 1,
+    borderColor: theme.border,
+    borderRadius: 13,
+    minHeight: 52,
+    paddingHorizontal: 14,
+    justifyContent: "space-between",
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 13,
+  },
+
+  monthOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(15,23,42,0.45)",
+    justifyContent: "center",
+    padding: 18,
+  },
+
+  monthPickerCard: {
+    backgroundColor: "#fff",
+    borderRadius: 24,
+    padding: 18,
+    maxWidth: 520,
+    width: "100%",
+    alignSelf: "center",
+  },
+
+  monthOption: {
+    minHeight: 52,
+    paddingHorizontal: 14,
+    borderRadius: 13,
+    marginBottom: 7,
+    borderWidth: 1,
+    borderColor: theme.border,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+
+  monthOptionActive: {
+    backgroundColor: theme.softBlue,
+    borderColor: theme.primary,
+  },
+
+  /* =========================
+     ERRORS
+  ========================= */
+
+  errorBox: {
+    backgroundColor: "#FEE2E2",
+    borderWidth: 1,
+    borderColor: "#FCA5A5",
+    borderRadius: 12,
+    padding: 12,
+    marginBottom: 12,
+  },
+
+  errorText: {
+    color: "#B91C1C",
+    fontSize: 13,
+    lineHeight: 19,
+    fontWeight: "600",
+  },
+
+  /* =========================
+     FLAT CARDS
+  ========================= */
+
+  flatGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
+  },
+
+  flatCard: {
+    backgroundColor: "#fff",
+    borderRadius: 20,
+    padding: 15,
+    borderWidth: 1,
+    borderColor: theme.border,
+    marginBottom: 10,
+  },
+
+  flatCardTop: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 12,
+  },
+
+  flatCardName: {
+    fontSize: 17,
+    fontWeight: "800",
+    color: theme.ink,
+    marginBottom: 3,
+  },
+
+  flatMeta: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginTop: 10,
+  },
+
+  flatCardFooter: {
+    borderTopWidth: 1,
+    borderColor: theme.border,
+    marginTop: 12,
+    paddingTop: 10,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+
+  /* =========================
+     MAINTENANCE FLATS
+  ========================= */
+
+  maintenanceGrid: {
+    gap: 10,
+  },
+
+  maintenanceFlatGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+    marginBottom: 10,
+  },
+
+  maintenanceFlatCard: {
+    width: "31.8%",
+    minWidth: 112,
+    borderRadius: 13,
+    borderWidth: 1,
+    padding: 9,
+    minHeight: 105,
+  },
+
+  maintenanceFlatTop: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+
+  maintenanceFlatNumber: {
+    minWidth: 42,
+    height: 30,
+    paddingHorizontal: 7,
+    borderRadius: 9,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  maintenanceFlatNumberText: {
+    fontSize: 11,
+    fontWeight: "900",
+  },
+
+  collectionDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 99,
+  },
+
+  maintenanceFlatFloor: {
+    fontSize: 9,
+    color: theme.muted,
+    marginTop: 6,
+  },
+
+  maintenanceFlatName: {
+    fontSize: 11,
+    fontWeight: "800",
+    color: theme.ink,
+    marginTop: 2,
+  },
+
+  maintenanceFlatType: {
+    fontSize: 9,
+    color: theme.muted,
+    marginTop: 1,
+  },
+
+  maintenanceCard: {
+    backgroundColor: "#fff",
+    borderRadius: 20,
+    padding: 15,
+    borderWidth: 1,
+    borderColor: theme.border,
+    marginBottom: 10,
+  },
+
+  maintenanceCardTop: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 10,
+  },
+
+  maintenanceName: {
+    fontSize: 16,
+    fontWeight: "800",
+    color: theme.ink,
+    marginBottom: 2,
+  },
+
+  maintenanceAmounts: {
+    flexDirection: "row",
+    gap: 8,
+    marginTop: 14,
+  },
+
+  maintenanceAmount: {
+    flex: 1,
+    backgroundColor: theme.bg,
+    borderRadius: 12,
+    padding: 10,
+  },
+
+  collectButton: {
+    backgroundColor: theme.primary,
+    borderRadius: 13,
+    minHeight: 46,
+    alignItems: "center",
+    justifyContent: "center",
+    flexDirection: "row",
+    gap: 8,
+    marginTop: 12,
+  },
+
+  logoutIconButton: {
+    width: 36,
+    height: 36,
+    borderRadius: 11,
+    backgroundColor: theme.bg,
+    borderWidth: 1,
+    borderColor: theme.border,
+    alignItems: "center",
+    justifyContent: "center",
+  },
 });

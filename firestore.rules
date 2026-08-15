@@ -42,12 +42,17 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    match /societyDirectory/{societyId} {
-      allow read: if signedIn();
-      allow create: if societyOwner(societyId) && request.resource.data.societyId == societyId && request.resource.data.name is string;
-      allow update: if isAdmin(societyId);
-      allow delete: if false;
-    }
+match /societyDirectory/{societyId} {
+  allow read: if signedIn();
+
+  allow create: if societyOwner(societyId)
+    && request.resource.data.societyId == societyId
+    && request.resource.data.name is string;
+
+  allow update: if canManageBuilding(societyId);
+
+  allow delete: if false;
+}
 
     match /societyInvites/{inviteId} {
       allow create: if signedIn() && canManageCommittee(request.resource.data.societyId);
@@ -69,7 +74,7 @@ service cloud.firestore {
         allow create: if (societyOwner(societyId) && self(memberUid) && request.resource.data.role == 'admin' && request.resource.data.status == 'active') || isAdmin(societyId) || canManageCommittee(societyId) || (
           self(memberUid) && request.resource.data.societyId == societyId && request.resource.data.uid == request.auth.uid && request.resource.data.status == 'active'
         );
-        allow update: if isAdmin(societyId) || canManageCommittee(societyId) || false;
+        allow update: if isAdmin(societyId) || (self(memberUid) && resource.data.role == request.resource.data.role && request.resource.data.status == 'active');
         allow delete: if isAdmin(societyId);
       }
 
